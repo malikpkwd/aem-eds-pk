@@ -50,6 +50,40 @@ async function loadFonts() {
 }
 
 /**
+ * Moves attributes from one element to another.
+ * @param {Element} from the element to copy attributes from
+ * @param {Element} to the element to copy attributes to
+ * @param {string[]} attributes attribute names to move
+ */
+export function moveAttributes(from, to, attributes) {
+  if (!from || !to) return;
+  const attrs = attributes || [...from.attributes].map(({ nodeName }) => nodeName);
+  attrs.forEach((attr) => {
+    const value = from.getAttribute(attr);
+    if (value !== null) {
+      to.setAttribute(attr, value);
+      from.removeAttribute(attr);
+    }
+  });
+}
+
+/**
+ * Moves Universal Editor instrumentation attributes from one element to another.
+ * @param {Element} from the element to copy instrumentation from
+ * @param {Element} to the element to copy instrumentation to
+ */
+export function moveInstrumentation(from, to) {
+  if (!from || !to) return;
+  moveAttributes(
+    from,
+    to,
+    [...from.attributes]
+      .map(({ nodeName }) => nodeName)
+      .filter((attr) => attr.startsWith('data-aue-') || attr.startsWith('data-richtext-')),
+  );
+}
+
+/**
  * Turns `/widgets/...` links into widget blocks.
  * @param {Element} main The container element
  */
@@ -66,8 +100,10 @@ function buildWidgetAutoBlocks(main) {
       && p.querySelector('a') === link
       && p.textContent.trim() === link.textContent.trim()
     ) {
+      moveInstrumentation(p, widgetBlock);
       p.replaceWith(widgetBlock);
     } else {
+      moveInstrumentation(link, widgetBlock);
       link.replaceWith(widgetBlock);
     }
   });
@@ -107,7 +143,7 @@ function buildAutoBlocks(main) {
  * Decorates formatted links to style them as buttons.
  * @param {HTMLElement} main The main container element
  */
-function decorateButtons(main) {
+export function decorateButtons(main) {
   main.querySelectorAll('p a[href]').forEach((a) => {
     a.title = a.title || a.textContent;
     const p = a.closest('p');
@@ -197,6 +233,16 @@ async function loadLazy(doc) {
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
+
+  if (
+    window.location.hostname === 'localhost'
+    || window.location.hostname.endsWith('.aem.page')
+    || window.location.hostname.endsWith('.hlx.page')
+    || window.location.hostname.endsWith('.adobeaemcloud.com')
+    || window.self !== window.top
+  ) {
+    await import('./editor-support.js');
+  }
 }
 
 /**

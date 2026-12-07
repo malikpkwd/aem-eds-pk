@@ -1,5 +1,7 @@
 .*
 *.md
+*.key
+*.crt
 karma.config.js
 LICENSE
 package.json
